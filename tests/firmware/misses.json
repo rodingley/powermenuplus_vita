@@ -1,0 +1,17 @@
+[
+  {
+    "name": "3.60's screen looked for where 3.65 has it (a sample, 26 Dec 2026): each firmware needs its own place in kFw",
+    "swap_back": [["{0x0552F692, 0x236C04},  // 3.60", "{0x0552F692, 0x236CA0},  // 3.60"]],
+    "must_say": ["3.60: SceShell kFw says 0x236CA0, function at 0x236C04"]
+  },
+  {
+    "name": "A SceLibSsl function only 3.69 and later have, as an import (a sample, from Start Screen Music): the plugin wouldn't load at all on the others",
+    "imports_add": [["0x68D6C3FF", "0x16D7C7CA"]],
+    "must_say": ["3.65: plugin import 0x68D6C3FF/0x16D7C7CA (SceLibSsl)"]
+  },
+  {
+    "name": "A SceSysmodule NID typed wrong in the updater (a sample, from Start Screen Music): it must be found on every firmware",
+    "swap_back": [["{\"SceSysmodule\", 0x03FCF19D, 0x79A0160A, 0};", "{\"SceSysmodule\", 0x03FCF19D, 0x79A016A0, 0};"]],
+    "must_say": ["3.60: 0x03FCF19D/0x79A016A0 in SceSysmodule", "3.65: 0x03FCF19D/0x79A016A0 in SceSysmodule", "3.74: 0x03FCF19D/0x79A016A0 in SceSysmodule"]
+  }
+]
