@@ -12,7 +12,7 @@ The PS Vita's power-off screen with a Restart button, opening after half a secon
 
 The PS TV's screen, shown on a PS Vita.
 
-Everything on it is Sony's, read from the system while it runs; nothing of Sony's ships with the plugin:
+Everything on it is Sony's. The button, its sound and the restart are the system's own, used while it runs, and no Sony files ship with the plugin. Only the words are in the plugin itself:
 
 - the button: the one this screen has on the PS TV, for Standby, in the blue of Sony's shared buttons, with the same press sound as Power Off;
 - the layout: on the PS Vita, three buttons in a column, 24 px apart, as in Sony's own messages with three buttons;
@@ -44,7 +44,7 @@ The plugin keeps itself up to date. Once a boot, about three minutes after the V
 
 To update straight away: restart the Vita, keep it on Wi-Fi for 5 minutes, then restart it again.
 
-If a check is ever cut short three times (the Vita turned off during it, say), that version stops checking, so an update can never get in the way of starting the Vita.
+An update is only installed when it has downloaded whole. If three checks in a row are cut short (the Vita turned off during them, say), that version stops checking, so an update can never get in the way of starting the Vita.
 
 ### Files on the Vita
 
@@ -60,7 +60,7 @@ Send your model, your firmware (Settings > System > System Information), a scree
 
 ## Building from source
 
-You need [VitaSDK](https://vitasdk.org) with taiHEN's stubs (`vdpm install taihen`). Then:
+You need [VitaSDK](https://vitasdk.org) with taiHEN's stubs (`vdpm install taihen`), and Python 3 and your computer's own C++ compiler for the checks. Then:
 
 ```
 mkdir build && cd build
@@ -89,9 +89,12 @@ The auto-updater reads the latest release's tag and downloads `release/PowerMenu
 | `src/main.c` | Hooks the power-off screen, adds the button in Sony's style, lays out the three and shortens the hold |
 | `src/sony_code.h` | Finds the Vita's own restart in SceShell, checking each step |
 | `src/updater.cpp`, `src/update_certs.h` | The auto-updater: checks GitHub, downloads a new version and puts it in place |
+| `src/paf_call.h` | Passes numbers with decimals the way Sony's code reads them |
 | `src/sysmem_stub.S` | A system function the plugin calls that VitaSDK doesn't link for plugins |
 | `tools/send.sh`, `tools/fetch_log.sh` | `make send` and `make log` |
 | `tools/check_centring.py`, `tests/centring/` | Measures the buttons on screenshots: they must be dead centre |
+| `tests/calls/` | Checks on every build that those numbers are passed the right way |
+| `tests/updates/` | Checks on every build that only a whole download is installed |
 | `tests/check_sony_code.c` | Runs the search for the Vita's restart on every firmware's SceShell |
 | `tests/firmware/misses.json` | Mistakes the firmware check must keep catching |
 

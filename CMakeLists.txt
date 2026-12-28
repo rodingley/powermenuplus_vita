@@ -7,7 +7,7 @@ if(NOT DEFINED CMAKE_TOOLCHAIN_FILE)
     set(CMAKE_TOOLCHAIN_FILE "$ENV{VITASDK}/share/vita.toolchain.cmake" CACHE PATH "toolchain")
 endif()
 
-project(PowerMenuPlus VERSION 1.0 LANGUAGES C CXX ASM)
+project(PowerMenuPlus VERSION 1.0.1 LANGUAGES C CXX ASM)
 include("$ENV{VITASDK}/share/vita.cmake" REQUIRED)
 
 add_executable(PowerMenuPlus src/main.c src/updater.cpp src/sysmem_stub.S)
@@ -52,6 +52,22 @@ if(FIRMWARE_CHECK)
         VERBATIM)
     add_dependencies(check_firmwares PowerMenuPlus-velf)
 endif()
+
+# Every make: Sony's functions take floats in the FPU's registers, and an SDK
+# built for "softfp" passes them elsewhere, so every such call must say so
+# (src/paf_call.h), and the ones that once didn't (tests/calls) must still be
+# caught. make fails if not.
+add_custom_target(check_calls ALL
+    COMMAND python3 -B ${CMAKE_SOURCE_DIR}/tests/calls/check_calls.py ${CMAKE_SOURCE_DIR}/src ${CMAKE_CXX_COMPILER}
+    VERBATIM)
+
+# Every make: an update is only installed when it came down whole: the updater's
+# own download code, built for this computer and given one cut at every length
+# (tests/updates). make fails if one would be installed.
+find_program(HOST_CXX NAMES c++ clang++ g++ NO_CMAKE_FIND_ROOT_PATH REQUIRED)
+add_custom_target(check_updates ALL
+    COMMAND python3 -B ${CMAKE_SOURCE_DIR}/tests/updates/check_download.py ${CMAKE_SOURCE_DIR}/src/updater.cpp ${HOST_CXX}
+    VERBATIM)
 
 # Every make: the check that the three buttons stand dead centre in a column
 # must still catch what it once let through (tests/centring). make log runs it

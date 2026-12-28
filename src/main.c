@@ -37,6 +37,7 @@
 #include <stdarg.h>
 #include <taihen.h>
 
+#include "paf_call.h"
 #include "sony_code.h"
 #include "updater.h"
 
@@ -110,9 +111,10 @@ typedef void* (*FindFn)(const char*);
 typedef Widget* (*CreateFn)(void* plugin, Widget* parent, const char* type, const ID* name, const ID* style);
 typedef Widget* (*FindChildFn)(Widget*, const ID*, int);
 typedef int (*AdjustFn)(Widget*, uint32_t, uint32_t, uint32_t);
-typedef int (*V4Fn)(Widget*, const float* v4, void* timer, int id, int opt, float delay, void* cb, void* data);
+typedef int (*V4Fn)(Widget*, const float* v4, void* timer, int id, int opt, float delay, void* cb, void* data) SONY_FLOATS;
 typedef int (*ReorderFn)(Widget* parent, Widget* child, Widget* sibling);
-typedef int (*HideFn)(Widget*, void* timer, int opt, float delay, void* cb);
+typedef int (*HideFn)(Widget*, void* timer, int opt, float delay, void* cb) SONY_FLOATS;
+typedef float (*TransitionFn)(Widget*, float delay, int atOnce) SONY_FLOATS;
 typedef int (*ListenFn)(Widget*, int event, void* listener, int del);
 typedef void (*LayoutTypeFn)(Widget* box, int);
 typedef void (*LayoutVarsFn)(Widget* box, const void*);
@@ -275,6 +277,16 @@ static void makeBlue(Widget* b) {
     (*(void (**)(void*, const float*))((char*)*(void**)background + 0x30))(background, blue);  // DrawObj::SetColor
 }
 
+// As Sony's own code hides Power Off, Cancel and Standby when the screen opens:
+// marked as not shown (with the usual transition, 0xFF), that transition run
+// backwards at once (Widget::DoTransitionReverse_core), then hidden.
+static void hide(Widget* w) {
+    BYTE(w, 0x196) &= 0x7F;
+    BYTE(w, 0x184) = 0xFF;
+    (*(TransitionFn*)((char*)*(void**)w + 0x94))(w, 0.0f, 1);
+    ((HideFn)g_paf[PAF_HIDE].fn)(w, NULL, 2, 0.0f, NULL);
+}
+
 static void move(Widget* w, float y) {
     const float pos[4] __attribute__((aligned(16))) = {0, y, 0, 0};
     ((V4Fn)g_paf[PAF_POS].fn)(w, pos, NULL, 0x10000, 0, 0.0f, NULL, NULL);
@@ -343,7 +355,7 @@ static void addRestart(Screen* s) {
     // Hidden until Sony's own code fades the buttons in together: it does so
     // for Power Off, Cancel and Standby, and the one this system doesn't have
     // leaves its place to Restart.
-    ((HideFn)g_paf[PAF_HIDE].fn)(b, NULL, 2, 0.0f, NULL);
+    hide(b);
     g_screen = s;
     if (tv) {
         s->cancel = b;
@@ -392,7 +404,7 @@ static void hookScreen(void) {
         return;
     }
     const SceUID uid = taiHookFunctionOffset(&g_openRef, ti.modid, 0, off, 1, openHook);
-    logLine("SceShell 0x%08X: ready (0x%08X)", (unsigned)ti.module_nid, (unsigned)uid);
+    logLine("SceShell 0x%08X: %s (0x%08X)", (unsigned)ti.module_nid, uid < 0 ? "not hooked" : "ready", (unsigned)uid);
 }
 
 // How long the power button is held before the screen opens: half a second, as

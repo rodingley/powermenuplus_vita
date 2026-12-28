@@ -387,12 +387,14 @@ bool ownPath(char* out, int cap) {
 // ── The check ───────────────────────────────────────────────────────────────
 uint8_t g_buf[16 * 1024 + 1];
 
-// The new plugin from GitHub straight into temp; true when it is whole and
-// is a plugin (a signed ELF: "SCE" and a 0).
+// The new plugin from GitHub straight into temp; true when it is a plugin (a
+// signed ELF: "SCE" and a 0) and whole: as long as it says itself, at 0x20. The
+// Vita's HTTP gives no error when the connection is cut part way.
 bool download(const char* tag, const char* temp, int& size) {
     char url[192];
     sceClibSnprintf(url, sizeof(url), FILE_URL_FMT, tag);
     Req r;
+    uint32_t whole = 0;
     size = 0;
     if (!get(url, "application/vnd.github.raw+json", r)) return false;
     const SceUID fd = sceIoOpen(temp, SCE_O_WRONLY | SCE_O_CREAT | SCE_O_TRUNC, 0666);
@@ -403,14 +405,15 @@ bool download(const char* tag, const char* temp, int& size) {
             ok = n == 0;
             break;
         }
-        if (size == 0 && (n < 4 || g_buf[0] != 'S' || g_buf[1] != 'C' || g_buf[2] != 'E' || g_buf[3] != 0)) ok = false;
+        if (size == 0 && (n < 0x24 || g_buf[0] != 'S' || g_buf[1] != 'C' || g_buf[2] != 'E' || g_buf[3] != 0)) ok = false;
         else if (size + n > (int)kMaxPlugin) ok = false;
         else ok = sceIoWrite(fd, g_buf, n) == n;
+        if (size == 0 && ok) sceClibMemcpy(&whole, g_buf + 0x20, sizeof(whole));
         size += n;
     }
     if (fd >= 0) sceIoClose(fd);
     close(r);
-    return ok && size >= (int)kMinPlugin;
+    return ok && size >= (int)kMinPlugin && (uint32_t)size == whole;
 }
 
 void check(Guard& guard) {
